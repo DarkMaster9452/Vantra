@@ -4,6 +4,10 @@ import { SignJWT, jwtVerify } from 'jose'
 export const SESSION_COOKIE = 'vantra_session'
 const SESSION_MAX_AGE = 60 * 60 * 24 * 30 // 30 dní
 
+// Tokeny vydané pred týmto okamihom sú neplatné (hromadné odhlásenie všetkých zariadení).
+// Na ďalšie odhlásenie všetkých stačí posunúť tento čas na aktuálny.
+const SESSIONS_VALID_AFTER = Date.parse('2026-12-17T19:10:00Z') / 1000
+
 export type SessionUser = {
   id: string
   email: string
@@ -28,6 +32,7 @@ export async function verifySessionToken(token: string): Promise<SessionUser | n
   try {
     const { payload } = await jwtVerify(token, getSecret())
     if (!payload.sub || typeof payload.email !== 'string') return null
+    if (typeof payload.iat !== 'number' || payload.iat < SESSIONS_VALID_AFTER) return null
     return { id: payload.sub, email: payload.email }
   } catch {
     return null
